@@ -1,112 +1,386 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Temario</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-:root{--ink:#1c2430;--paper:#f8f9f7;--line:#d9ddd8;--side:#1d2733;--sidetx:#d6dde6;--acc:#1f7a6e;--y:#ffe27a;--g:#a9e5a4;--r:#ffb0a8;--b:#a8d4ff}
-@media(prefers-color-scheme:dark){:root{--ink:#dfe5ec;--paper:#161b22;--line:#2d3540;--side:#0e1318}}
-*{box-sizing:border-box}
-body{margin:0;height:100vh;display:grid;grid-template-columns:310px 1fr;font:15px/1.4 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--paper)}
-#side{background:var(--side);color:var(--sidetx);overflow:auto;padding:14px 12px}
-#side h1{font:600 18px Georgia,serif;margin:0 0 12px}
-details{margin-bottom:6px}summary{cursor:pointer;font-weight:600;padding:5px 2px}summary small{opacity:.6;font-weight:400;margin-left:6px}
-.g{font-size:12px;opacity:.65;margin:6px 0 2px 6px}
-.it{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:5px;cursor:pointer;font-size:13.5px}
-.it:hover{background:#ffffff14}.it.on{background:var(--acc);color:#fff}
-.it span{flex:1}.it i{width:7px;height:7px;border-radius:50%;background:#ffffff30}.it i.ok{background:#6fd3a8}
-#foot{margin-top:14px;display:flex;flex-direction:column;gap:6px}
-button{font:inherit;cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:5px 10px}
-#side button{border-color:#ffffff30}
-main{display:flex;flex-direction:column;min-width:0;height:100vh}
-#top{padding:12px 24px 0;border-bottom:1px solid var(--line)}
-.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.hd small{opacity:.65}.hd h2{font:600 22px/1.25 Georgia,serif;margin:2px 0 8px}
-.tabs,.tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:7px 12px}
-.tabs button.on{border-color:var(--acc);font-weight:600}
-.tools{padding:8px 0}
-.tools .c{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid transparent}
-.tools .c.sel{border-color:var(--ink)}
-.tools .on{background:var(--acc);color:#fff;border-color:var(--acc)}
-#body{flex:1;overflow:auto;padding:20px 24px 80px}
-#txt{position:relative;max-width:780px;margin:0 auto}
-#cv{position:absolute;inset:0;z-index:2;pointer-events:none}
-#txt.pen #cv{pointer-events:auto;cursor:crosshair}
-#txt.pen .x{user-select:none}
-.fecha{font-size:12px;opacity:.6;margin:0 0 14px}
-h3{font:600 16px Georgia,serif;margin:22px 0 4px}
-.x{font:17px/1.75 Charter,'Iowan Old Style',Georgia,serif;white-space:pre-wrap;max-width:70ch}
-mark{color:#1c2430;border-radius:2px;padding:0 1px}mark.y{background:var(--y)}mark.g{background:var(--g)}mark.r{background:var(--r)}mark.b{background:var(--b)}
-textarea{width:100%;max-width:780px;display:block;margin:0 auto;min-height:60vh;padding:14px;font:16px/1.6 Charter,Georgia,serif;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
-.mk{max-width:780px;margin:0 auto 10px;padding:8px 12px;border-left:5px solid;cursor:pointer;background:#8881}
-.mk small{display:block;opacity:.6}
-.vacio{max-width:60ch;margin:40px auto;opacity:.75}
-dialog{width:min(640px,92vw);border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
-dialog input,dialog textarea{width:100%;margin:6px 0;min-height:0}dialog textarea{min-height:240px}
-</style></head><body>
-<aside id="side"><h1>Temario</h1><div id="nav"></div>
-<div id="foot"><button onclick="document.getElementById('dlg').showModal()">+ Pegar texto propio (inglés)</button>
-<button onclick="exp()">Exportar copia de seguridad</button>
-<button onclick="document.getElementById('fi').click()">Importar copia</button>
-<input id="fi" type="file" accept=".json" hidden onchange="imp(this.files[0])"></div></aside>
-<main><div id="top"></div><div id="body"></div></main>
-<dialog id="dlg"><form method="dialog"><h3>Añadir texto propio</h3>
-<input id="dt" placeholder="Título"><textarea id="dx" placeholder="Pega el texto. Separa los párrafos con una línea en blanco."></textarea>
-<div style="display:flex;gap:8px;justify-content:flex-end"><button value="c">Cancelar</button><button value="ok" id="dok">Añadir</button></div></form></dialog>
-<script src="indice.js"></script>
-<script>
-const $=s=>document.querySelector(s),LS='temario:v1',TEMAS={},INFO={},TRY={},CL=new Set(),COL={y:'#d49b00',g:'#2e8b3d',r:'#c0392b',b:'#1f5fbf'};
-let S;try{S=JSON.parse(localStorage[LS]||'{}')}catch(e){S={}}
-for(const k of['est','mk','nt','es','dr','own'])S[k]=S[k]||{};
-const save=()=>{try{localStorage[LS]=JSON.stringify(S)}catch(e){}};
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-let cur='',TAB='txt',PEN=false,PC='r';
-for(const o of Object.values(S.own))TEMAS[o.id]=o;
-function lista(b,g,ts){return b==='Inglés'?ts.concat(Object.values(S.own).map(o=>[o.id,o.titulo])):ts}
-function nav(){const B={};
- for(const[b,g,ts]of INDICE)(B[b]=B[b]||[]).push([g,lista(b,g,ts)]);
- $('#nav').innerHTML=Object.entries(B).map(([b,gs])=>{let n=0,d=0;
-  const h=gs.map(([g,ts])=>(g?`<div class="g">${g}</div>`:'')+ts.map(([id,t])=>{n++;if(S.est[id])d++;const num=/^\d/.test(id)?+id+'. ':'';INFO[id]={b,g,t,num};
-   return`<div class="it ${id==cur?'on':''}" onclick="go('${id}')"><input type="checkbox" ${S.est[id]?'checked':''} onclick="event.stopPropagation();est('${id}',this.checked)"><span>${num}${esc(t)}</span><i class="${TEMAS[id]?'ok':''}"></i></div>`}).join('')).join('');
-  return`<details ${CL.has(b)?'':'open'} ontoggle="this.open?CL.delete('${b}'):CL.add('${b}')"><summary>${b}<small>${d}/${n}</small></summary>${h}</details>`}).join('')}
-function est(id,v){S.est[id]=v;save();nav();view()}
-function go(id){cur=id;TAB='txt';nav();view();
- if(!TEMAS[id]&&!TRY[id]&&/^\d/.test(id)){TRY[id]=1;const s=document.createElement('script');s.src='temas/tema-'+id+'.js';document.head.append(s)}}
-window.registrarTema=t=>{TEMAS[t.id]=t;nav();if(cur===t.id)view()};
-function mh(x,L){let o='',p=0;for(const[s,e,c]of L){o+=esc(x.slice(p,s))+`<mark class="${c}">`+esc(x.slice(s,e))+'</mark>';p=e}return o+esc(x.slice(p))}
-function view(){const t=TEMAS[cur],I=INFO[cur],top=$('#top'),bd=$('#body');
- if(!cur){top.innerHTML='';bd.innerHTML='<p class="vacio">Elige un tema del menú. Los puntos verdes indican temas ya cargados.</p>';return}
- const T=[['txt','Texto'],['nt','Mis notas'],['mk','Subrayados'],['es','Esquema']];
- top.innerHTML=`<div class="hd"><div><small>${I.b}${I.g?' · '+I.g:''}</small><h2>${I.num}${esc(I.t)}</h2></div><label><input type="checkbox" ${S.est[cur]?'checked':''} onchange="est('${cur}',this.checked)"> Estudiado</label></div>
- <div class="tabs">${T.map(([k,n])=>`<button class="${TAB==k?'on':''}" onclick="TAB='${k}';view()">${n}</button>`).join('')}</div>`+
- (TAB=='txt'&&t?`<div class="tools" onmousedown="event.preventDefault()">${[['y','1'],['g','2'],['r','3'],['b','4']].map(([c,k])=>`<button class="c ${PEN&&PC==c?'sel':''}" style="background:var(--${c})" title="Tecla ${k}" onclick="col('${c}')"></button>`).join('')}
- <button onclick="col('x')" title="Tecla E">Quitar subrayado</button><button class="${PEN?'on':''}" onclick="PEN=!PEN;view()">✎ Dibujar</button><button onclick="clr()">Borrar dibujo</button></div>`:'');
- if(TAB=='nt'||TAB=='es'){bd.innerHTML=`<textarea placeholder="${TAB=='nt'?'Tus notas del tema':'Tu esquema o resumen'}"></textarea>`;const a=bd.firstChild;a.value=S[TAB][cur]||'';const k=TAB;a.oninput=()=>{S[k][cur]=a.value;save()};return}
- if(TAB=='mk'){const M=S.mk[cur]||{};let h='';
-  for(const a of(t?t.articulos:[]))for(const[s,e,c]of M[a.id]||[])h+=`<div class="mk" style="border-color:var(--${c})" onclick="TAB='txt';view();jump('${a.id}')"><small>${esc(a.t||'')}</small>${esc(a.x.slice(s,e))}</div>`;
-  bd.innerHTML=h||'<p class="vacio">Aún no has subrayado nada en este tema.</p>';return}
- if(!t){bd.innerHTML=`<p class="vacio">Este tema aún no está cargado. Cuando lo tengas, guarda el archivo como <b>temas/tema-${cur}.js</b> y recarga la página. Mientras, puedes usar Mis notas y Esquema.</p>`;return}
- bd.innerHTML=`<div id="txt" class="${PEN?'pen':''}"><canvas id="cv"></canvas><p class="fecha">${esc(t.fecha||'')}</p>`+t.articulos.map(a=>`<section id="s-${a.id}"><h3>${esc(a.t||'')}</h3><div class="x" data-a="${a.id}">${mh(a.x,(S.mk[cur]||{})[a.id]||[])}</div></section>`).join('')+'</div>';
- draw();pens()}
-function jump(id){const e=document.getElementById('s-'+id);e&&e.scrollIntoView()}
-function off(el,n,o){const q=document.createRange();q.selectNodeContents(el);q.setEnd(n,o);return q.toString().length}
-function put(L,s,e,c){const o=[];for(const m of L){if(m[1]<=s||m[0]>=e){o.push(m);continue}if(m[0]<s)o.push([m[0],s,m[2]]);if(m[1]>e)o.push([e,m[1],m[2]])}if(c!='x')o.push([s,e,c]);return o.sort((a,b)=>a[0]-b[0])}
-function col(c){if(PEN&&c!='x'){PC=c;view();return}apply(c)}
-function apply(c){const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed||TAB!='txt')return;const r=sel.getRangeAt(0),M=S.mk[cur]=S.mk[cur]||{};
- document.querySelectorAll('#txt .x').forEach(el=>{if(!r.intersectsNode(el))return;const n=el.textContent.length,s=el.contains(r.startContainer)?off(el,r.startContainer,r.startOffset):0,e=el.contains(r.endContainer)?off(el,r.endContainer,r.endOffset):n;
-  if(e<=s)return;const id=el.dataset.a;M[id]=put(M[id]||[],s,e,c);el.innerHTML=mh(el.textContent,M[id])});
- sel.removeAllRanges();save();draw()}
-document.addEventListener('keydown',e=>{if(TAB!='txt'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const c={1:'y',2:'g',3:'r',4:'b',e:'x'}[e.key];if(c)apply(c)});
-function draw(){const c=$('#cv'),t=$('#txt');if(!c)return;c.width=t.clientWidth;c.height=t.offsetHeight;const x=c.getContext('2d');x.lineWidth=2.5;x.lineCap=x.lineJoin='round';
- for(const[k,P]of S.dr[cur]||[]){x.strokeStyle=k;x.beginPath();P.forEach(([a,b],i)=>i?x.lineTo(a*c.width,b):x.moveTo(a*c.width,b));x.stroke()}}
-function pens(){const c=$('#cv');if(!c)return;let cur_;
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);cur_=[COL[PC],[]];(S.dr[cur]=S.dr[cur]||[]).push(cur_);mv(e)};
- const mv=e=>{if(!cur_)return;const r=c.getBoundingClientRect();cur_[1].push([(e.clientX-r.left)/c.width,e.clientY-r.top]);draw()};
- c.onpointermove=mv;c.onpointerup=()=>{cur_=null;save()}}
-function clr(){if(S.dr[cur]&&confirm('¿Borrar todos los dibujos de este tema?')){delete S.dr[cur];save();draw()}}
-addEventListener('resize',draw);
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='temario-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
-function imp(f){if(f)f.text().then(x=>{S=JSON.parse(x);save();location.reload()}).catch(()=>alert('Archivo no válido'))}
-$('#dok').onclick=()=>{const t=$('#dt').value.trim(),x=$('#dx').value.trim();if(!t||!x)return;const id='EN'+Date.now().toString(36);
- S.own[id]=TEMAS[id]={id,titulo:t,fecha:'Texto propio',articulos:x.split(/\n\s*\n/).map((p,i)=>({id:'p'+i,t:'',x:p.trim()}))};save();nav();go(id);$('#dt').value=$('#dx').value=''};
-nav();view();
-</script></body></html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profesor IA - Temario y Notas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --user-msg: #0284c7;
+      --bot-msg: #334155;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.05rem; color: var(--accent); }
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input, textarea, select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 7px 10px;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.secondary:hover { background: #475569; }
+    button.recording {
+      background: var(--danger);
+      color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    @media (max-width: 850px) {
+      main { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+    .card.grow { flex: 1; }
+    .card h2 {
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    textarea {
+      width: 100%;
+      flex: 1;
+      resize: none;
+      line-height: 1.45;
+    }
+    #chatLog {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 8px;
+      max-width: 90%;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-msg);
+      color: #fff;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-msg);
+    }
+    .chat-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .chat-controls input { flex: 1; }
+    .status {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .status.ok { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Profesor IA · Temario, Notas y Voz</h1>
+    <div class="api-bar">
+      <input id="apiKey" type="password" placeholder="Pega tu clave AQ..." size="22" />
+      <select id="modelSelect" title="Modelo">
+        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+      </select>
+      <button id="saveKeyBtn" class="secondary">Guardar clave</button>
+      <label class="status" style="display:flex;align-items:center;gap:4px;">
+        <input type="checkbox" id="autoSpeak" checked /> Leer en voz alta
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <!-- Columna izquierda: Temario y Notas -->
+    <section class="col">
+      <div class="card grow">
+        <h2>
+          <span>Temario cargado (Clase / Texto legal)</span>
+          <span class="status" id="temarioStatus">Auto-guardado</span>
+        </h2>
+        <textarea id="temario" placeholder="Pega aquí el temario, artículo o texto legal que quieras que el profesor te explique..."></textarea>
+      </div>
+
+      <div class="card grow">
+        <h2>
+          <span>Mis Notas (escribe aquí durante la clase)</span>
+          <span class="status" id="notasStatus">Auto-guardado</span>
+        </h2>
+        <textarea id="notas" placeholder="Ve apuntando dudas, resúmenes, ejemplos o palabras clave..."></textarea>
+      </div>
+    </section>
+
+    <!-- Columna derecha: Chat con Voz -->
+    <section class="col">
+      <div class="card grow">
+        <h2>
+          <span>Conversación con tu Profesor</span>
+          <button id="stopSpeakBtn" class="secondary" style="padding:3px 8px;font-size:0.78rem;">🔇 Callar</button>
+        </h2>
+        <div id="chatLog">
+          <div class="msg bot">¡Hola! Carga tu temario a la izquierda, apunta lo que necesites en Notas, pega tu clave AQ arriba y pregúntame escribiendo o pulsando el botón 🎤.</div>
+        </div>
+        <div class="chat-controls">
+          <button id="micBtn" class="secondary" title="Hablar por micrófono">🎤</button>
+          <input id="userInput" type="text" placeholder="Escribe o dicta tu pregunta al profesor..." />
+          <button id="sendBtn">Enviar</button>
+        </div>
+        <div class="status" id="voiceStatus">Listo.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const els = {
+      apiKey: document.getElementById('apiKey'),
+      modelSelect: document.getElementById('modelSelect'),
+      saveKeyBtn: document.getElementById('saveKeyBtn'),
+      autoSpeak: document.getElementById('autoSpeak'),
+      temario: document.getElementById('temario'),
+      notas: document.getElementById('notas'),
+      chatLog: document.getElementById('chatLog'),
+      userInput: document.getElementById('userInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      micBtn: document.getElementById('micBtn'),
+      stopSpeakBtn: document.getElementById('stopSpeakBtn'),
+      voiceStatus: document.getElementById('voiceStatus'),
+      temarioStatus: document.getElementById('temarioStatus'),
+      notasStatus: document.getElementById('notasStatus')
+    };
+
+    // Cargar datos guardados en localStorage
+    els.apiKey.value = localStorage.getItem('prof_api_key') || '';
+    els.modelSelect.value = localStorage.getItem('prof_model') || 'gemini-2.0-flash';
+    els.temario.value = localStorage.getItem('prof_temario') || '';
+    els.notas.value = localStorage.getItem('prof_notas') || '';
+
+    els.saveKeyBtn.addEventListener('click', () => {
+      localStorage.setItem('prof_api_key', els.apiKey.value.trim());
+      localStorage.setItem('prof_model', els.modelSelect.value);
+      els.voiceStatus.textContent = 'Clave y modelo guardados en tu navegador (no se suben a GitHub).';
+      els.voiceStatus.className = 'status ok';
+    });
+
+    els.temario.addEventListener('input', () => {
+      localStorage.setItem('prof_temario', els.temario.value);
+      els.temarioStatus.textContent = 'Guardado';
+    });
+
+    els.notas.addEventListener('input', () => {
+      localStorage.setItem('prof_notas', els.notas.value);
+      els.notasStatus.textContent = 'Guardado';
+    });
+
+    const history = [];
+
+    function addMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      els.chatLog.appendChild(div);
+      els.chatLog.scrollTop = els.chatLog.scrollHeight;
+    }
+
+    // VOZ DE SALIDA (Text-to-Speech)
+    function speak(text) {
+      if (!els.autoSpeak.checked || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'es-ES';
+      utter.rate = 1.02;
+      const voices = window.speechSynthesis.getVoices();
+      const esVoice = voices.find(v => v.lang.startsWith('es'));
+      if (esVoice) utter.voice = esVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    els.stopSpeakBtn.addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+
+    // VOZ DE ENTRADA (Speech-to-Text con micrófono)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        listening = true;
+        els.micBtn.classList.add('recording');
+        els.voiceStatus.textContent = 'Escuchando... habla ahora.';
+      };
+      recognition.onend = () => {
+        listening = false;
+        els.micBtn.classList.remove('recording');
+        els.voiceStatus.textContent = 'Listo.';
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        els.userInput.value = transcript;
+        sendMessage();
+      };
+      recognition.onerror = (e) => {
+        els.voiceStatus.textContent = 'Error de micrófono: ' + e.error;
+      };
+    } else {
+      els.micBtn.disabled = true;
+      els.voiceStatus.textContent = 'Tu navegador no soporta dictado por voz (usa Chrome o Edge).';
+    }
+
+    els.micBtn.addEventListener('click', () => {
+      if (!recognition) return;
+      if (listening) {
+        recognition.stop();
+      } else {
+        window.speechSynthesis.cancel();
+        recognition.start();
+      }
+    });
+
+    // CONEXIÓN API CON CLAVE AQ...
+    async function sendMessage() {
+      const text = els.userInput.value.trim();
+      const apiKey = els.apiKey.value.trim();
+      const model = els.modelSelect.value;
+
+      if (!text) return;
+      if (!apiKey) {
+        alert('Pega primero tu clave API (AQ...) arriba y pulsa "Guardar clave".');
+        return;
+      }
+
+      els.userInput.value = '';
+      addMsg('user', text);
+      history.push({ role: 'user', parts: [{ text }] });
+      els.voiceStatus.textContent = 'Pensando...';
+
+      const systemText = [
+        'Eres un profesor paciente, claro y directo en español.',
+        'Explica el temario cargado paso a paso, con ejemplos sencillos y sin soltar todo de golpe.',
+        'Al final de cada explicación, haz una pregunta breve de comprobación para el alumno.',
+        '--- TEMARIO CARGADO ---',
+        els.temario.value || '(Sin temario cargado todavía)',
+        '--- NOTAS DEL ALUMNO ---',
+        els.notas.value || '(Sin notas todavía)'
+      ].join('\n');
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents: history
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `Error HTTP ${res.status}`);
+        }
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '(Sin respuesta)';
+        history.push({ role: 'model', parts: [{ text: reply }] });
+        addMsg('bot', reply);
+        speak(reply);
+        els.voiceStatus.textContent = 'Listo.';
+      } catch (err) {
+        addMsg('bot', '⚠️ Error al conectar con la API: ' + err.message);
+        els.voiceStatus.textContent = 'Error de conexión.';
+      }
+    }
+
+    els.sendBtn.addEventListener('click', sendMessage);
+    els.userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>
