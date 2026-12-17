@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Profesor IA - Temario y Notas</title>
+  <title>Profesor IA · Oposición, Diapositivas y Notas</title>
   <style>
     :root {
       --bg: #0f172a;
       --panel: #1e293b;
+      --slide-bg: #162032;
       --border: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
@@ -23,35 +24,35 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    header h1 { font-size: 1.05rem; color: var(--accent); }
-    .api-bar {
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1rem; color: var(--accent); }
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
     input, textarea, select, button {
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
-      padding: 7px 10px;
+      padding: 6px 10px;
     }
     button {
       background: var(--accent);
@@ -59,13 +60,9 @@
       font-weight: 600;
       border: none;
       cursor: pointer;
-      transition: background 0.15s;
     }
     button:hover { background: var(--accent-hover); }
-    button.secondary {
-      background: #334155;
-      color: var(--text);
-    }
+    button.secondary { background: #334155; color: var(--text); }
     button.secondary:hover { background: #475569; }
     button.recording {
       background: var(--danger);
@@ -79,19 +76,18 @@
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 1.2fr;
-      gap: 12px;
-      padding: 12px;
-      overflow: hidden;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 10px;
+      padding: 10px;
     }
-    @media (max-width: 850px) {
-      main { grid-template-columns: 1fr; overflow-y: auto; }
+    @media (max-width: 1050px) {
+      main { grid-template-columns: 1fr; }
     }
     .col {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      min-height: 0;
+      gap: 10px;
+      min-height: 420px;
     }
     .card {
       background: var(--panel);
@@ -101,37 +97,72 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-height: 0;
+      flex: 1;
+      min-height: 180px;
     }
-    .card.grow { flex: 1; }
     .card h2 {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
     textarea {
       width: 100%;
       flex: 1;
-      resize: none;
+      resize: vertical;
       line-height: 1.45;
+      min-height: 120px;
     }
+    /* Visor de Diapositivas */
+    .slide-box {
+      flex: 1;
+      background: var(--slide-bg);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .slide-title {
+      font-size: 1.05rem;
+      color: var(--accent);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .slide-body {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      flex: 1;
+    }
+    .slide-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    /* Chat */
     #chatLog {
       flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 4px;
+      max-height: 420px;
     }
     .msg {
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
-      max-width: 90%;
+      max-width: 92%;
       white-space: pre-wrap;
       line-height: 1.45;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     .msg.user {
       align-self: flex-end;
@@ -148,70 +179,157 @@
       align-items: center;
     }
     .chat-controls input { flex: 1; }
-    .status {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .status { font-size: 0.76rem; color: var(--muted); }
     .status.ok { color: var(--ok); }
   </style>
 </head>
 <body>
   <header>
-    <h1>📚 Profesor IA · Temario, Notas y Voz</h1>
+    <h1>👮 Profesor IA · Temario, Diapositivas y Notas</h1>
     <div class="api-bar">
-      <input id="apiKey" type="password" placeholder="Pega tu clave AQ..." size="22" />
-      <select id="modelSelect" title="Modelo">
+      <input id="apiKey" type="password" placeholder="Clave AQ..." size="18" />
+      <select id="modelSelect">
         <option value="gemini-2.0-flash">gemini-2.0-flash</option>
         <option value="gemini-2.5-flash">gemini-2.5-flash</option>
       </select>
       <button id="saveKeyBtn" class="secondary">Guardar clave</button>
       <label class="status" style="display:flex;align-items:center;gap:4px;">
-        <input type="checkbox" id="autoSpeak" checked /> Leer en voz alta
+        <input type="checkbox" id="autoSpeak" checked /> Voz
       </label>
     </div>
   </header>
 
   <main>
-    <!-- Columna izquierda: Temario y Notas -->
+    <!-- 1. Temario y Notas -->
     <section class="col">
-      <div class="card grow">
+      <div class="card">
         <h2>
-          <span>Temario cargado (Clase / Texto legal)</span>
+          <span>📚 Temario cargado</span>
           <span class="status" id="temarioStatus">Auto-guardado</span>
         </h2>
-        <textarea id="temario" placeholder="Pega aquí el temario, artículo o texto legal que quieras que el profesor te explique..."></textarea>
+        <textarea id="temario"></textarea>
       </div>
-
-      <div class="card grow">
+      <div class="card">
         <h2>
-          <span>Mis Notas (escribe aquí durante la clase)</span>
+          <span>✍️ Mis Notas de clase</span>
           <span class="status" id="notasStatus">Auto-guardado</span>
         </h2>
-        <textarea id="notas" placeholder="Ve apuntando dudas, resúmenes, ejemplos o palabras clave..."></textarea>
+        <textarea id="notas" placeholder="Escribe aquí tus dudas, artículos, esquemas o respuestas..."></textarea>
       </div>
     </section>
 
-    <!-- Columna derecha: Chat con Voz -->
+    <!-- 2. Chat interactivo con Voz -->
     <section class="col">
-      <div class="card grow">
+      <div class="card">
         <h2>
-          <span>Conversación con tu Profesor</span>
-          <button id="stopSpeakBtn" class="secondary" style="padding:3px 8px;font-size:0.78rem;">🔇 Callar</button>
+          <span>🗣️ Conversación interactiva</span>
+          <button id="stopSpeakBtn" class="secondary" style="padding:3px 8px;font-size:0.75rem;">🔇 Callar</button>
         </h2>
         <div id="chatLog">
-          <div class="msg bot">¡Hola! Carga tu temario a la izquierda, apunta lo que necesites en Notas, pega tu clave AQ arriba y pregúntame escribiendo o pulsando el botón 🎤.</div>
+          <div class="msg bot">¡Hola! Ya tienes cargado el índice de tu temario. Dime qué tema o epígrafe quieres trabajar hoy y si quieres que te cree **diapositivas** paso a paso. Puedes hablarme con 🎤 o escribir aquí.</div>
         </div>
         <div class="chat-controls">
           <button id="micBtn" class="secondary" title="Hablar por micrófono">🎤</button>
-          <input id="userInput" type="text" placeholder="Escribe o dicta tu pregunta al profesor..." />
+          <input id="userInput" type="text" placeholder="Ej.: Explícame Venta Ambulante con una diapositiva..." />
           <button id="sendBtn">Enviar</button>
         </div>
         <div class="status" id="voiceStatus">Listo.</div>
       </div>
     </section>
+
+    <!-- 3. Visor de Diapositivas -->
+    <section class="col">
+      <div class="card">
+        <h2>
+          <span>🖼️ Diapositivas del profesor</span>
+          <button id="makeSlideBtn" class="secondary" style="padding:3px 8px;font-size:0.75rem;">+ Nueva diapositiva</button>
+        </h2>
+        <div class="slide-box">
+          <div class="slide-title" id="slideTitle">Diapositiva 1 · Bienvenida</div>
+          <div class="slide-body" id="slideBody">Pide al profesor que te prepare una diapositiva sobre cualquier punto del temario o pulsa "+ Nueva diapositiva" para generar una del tema actual.</div>
+          <div class="slide-nav">
+            <button id="prevSlideBtn" class="secondary">◀ Anterior</button>
+            <span class="status" id="slideCounter">1 / 1</span>
+            <button id="nextSlideBtn" class="secondary">Siguiente ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
+    const DEFAULT_TEMARIO = `# Temario
+
+Constitución (3/3)
+[x] 1. Estructura, contenido, principios básicos y reforma
+[x] 2. Derechos y deberes fundamentales, amparo, Defensor del Pueblo
+[x] 3. Corona, Cortes, Gobierno, organización territorial
+
+Ordenanzas (5/6)
+[x] 13. Ordenanza del Taxi
+[x] 14. Protección del Medio Ambiente Urbano
+[x] 15. Limpieza de Espacios Públicos y Salubridad
+[x] 16. Movilidad Sostenible
+[x] 17. Contaminación Acústica y Térmica
+[ ] 18. Venta Ambulante
+
+Leyes (6/24)
+Administración y organización:
+[x] 4. Derecho administrativo, reglamento, potestad reglamentaria
+[x] 5. Comunidad de Madrid y Estatuto de Autonomía
+[x] 6. Administración Local, municipio, organización
+[x] 7. ROGA del Ayuntamiento de Madrid
+
+Régimen policial:
+[ ] 8. Reglamento del Cuerpo de Policía Municipal
+[ ] 9. LO 4/2010 régimen disciplinario CNP
+[ ] 10. Ley 1/2018 coordinación Policías Locales
+[ ] 11. Reglamento Marco Policías Locales (I)
+[ ] 12. Reglamento Marco Policías Locales (II)
+[ ] 33. Modelo policial español
+
+Seguridad y sociedad:
+[ ] 34. LO 4/2015 Seguridad Ciudadana
+[ ] 35. LO 4/2000 extranjería
+[ ] 36. Ley 5/2002 drogodependencias
+[ ] 37. LO 1/2004 violencia de género
+[ ] 38. LO 3/2007 igualdad efectiva
+[ ] 39. Ley 4/2023 personas trans y LGTBI
+
+Tráfico:
+[ ] 28. Normas de circulación y organismos de tráfico
+[ ] 29. Señalización
+[ ] 30. Denuncias, sanciones y retirada de vehículos
+[ ] 31. Accidentes de tráfico
+[ ] 32. Alcoholemia y drogas
+
+Justicia y espectáculos:
+[ ] 19. Espectáculos y actividades recreativas
+[x] 20. Tribunales y procedimientos penales
+
+Prevención de riesgos:
+[x] 40. Ley 31/1995 prevención de riesgos laborales
+
+Código Penal (7/7)
+[x] 21. Código Penal (I): garantías, infracción penal, responsables
+[x] 22. Código Penal (II): penas, medidas de seguridad, extinción
+[x] 23. Código Penal (III): homicidio, lesiones, libertad, torturas, trata
+[x] 24. Código Penal (IV): libertad sexual, patrimonio
+[x] 25. Código Penal (V): salud pública
+[x] 26. Código Penal (VI): seguridad vial
+[x] 27. Código Penal (VII): Administración Pública, derechos fundamentales
+
+Inglés (0/7 — Apuntes B1)
+[ ] Tiempos verbales
+[ ] Verbos + to / -ing
+[ ] Condicionales y wish
+[ ] Pasiva, estilo indirecto y relativos
+[ ] Conectores, preposiciones y expresiones
+[ ] Make / do, phrasal verbs y vocabulario
+
+Mi progreso
+[ ] Mis puntos a mejorar y exámenes`;
+
     const els = {
       apiKey: document.getElementById('apiKey'),
       modelSelect: document.getElementById('modelSelect'),
@@ -224,21 +342,48 @@
       sendBtn: document.getElementById('sendBtn'),
       micBtn: document.getElementById('micBtn'),
       stopSpeakBtn: document.getElementById('stopSpeakBtn'),
+      makeSlideBtn: document.getElementById('makeSlideBtn'),
+      slideTitle: document.getElementById('slideTitle'),
+      slideBody: document.getElementById('slideBody'),
+      slideCounter: document.getElementById('slideCounter'),
+      prevSlideBtn: document.getElementById('prevSlideBtn'),
+      nextSlideBtn: document.getElementById('nextSlideBtn'),
       voiceStatus: document.getElementById('voiceStatus'),
       temarioStatus: document.getElementById('temarioStatus'),
       notasStatus: document.getElementById('notasStatus')
     };
 
-    // Cargar datos guardados en localStorage
     els.apiKey.value = localStorage.getItem('prof_api_key') || '';
     els.modelSelect.value = localStorage.getItem('prof_model') || 'gemini-2.0-flash';
-    els.temario.value = localStorage.getItem('prof_temario') || '';
+    els.temario.value = localStorage.getItem('prof_temario') || DEFAULT_TEMARIO;
     els.notas.value = localStorage.getItem('prof_notas') || '';
+
+    let slides = JSON.parse(localStorage.getItem('prof_slides') || 'null') || [{
+      title: 'Diapositiva 1 · Bienvenida',
+      body: 'Pide al profesor que te prepare una diapositiva sobre cualquier punto del temario o pulsa "+ Nueva diapositiva".'
+    }];
+    let slideIndex = 0;
+
+    function renderSlide() {
+      const s = slides[slideIndex] || slides[0];
+      els.slideTitle.textContent = s.title;
+      els.slideBody.textContent = s.body;
+      els.slideCounter.textContent = `${slideIndex + 1} / ${slides.length}`;
+      localStorage.setItem('prof_slides', JSON.stringify(slides));
+    }
+    renderSlide();
+
+    els.prevSlideBtn.addEventListener('click', () => {
+      if (slideIndex > 0) { slideIndex--; renderSlide(); }
+    });
+    els.nextSlideBtn.addEventListener('click', () => {
+      if (slideIndex < slides.length - 1) { slideIndex++; renderSlide(); }
+    });
 
     els.saveKeyBtn.addEventListener('click', () => {
       localStorage.setItem('prof_api_key', els.apiKey.value.trim());
       localStorage.setItem('prof_model', els.modelSelect.value);
-      els.voiceStatus.textContent = 'Clave y modelo guardados en tu navegador (no se suben a GitHub).';
+      els.voiceStatus.textContent = 'Clave guardada solo en tu navegador.';
       els.voiceStatus.className = 'status ok';
     });
 
@@ -262,13 +407,12 @@
       els.chatLog.scrollTop = els.chatLog.scrollHeight;
     }
 
-    // VOZ DE SALIDA (Text-to-Speech)
     function speak(text) {
       if (!els.autoSpeak.checked || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const clean = text.replace(/\[DIAPOSITIVA\][\s\S]*?\[\/DIAPOSITIVA\]/g, '').trim();
+      const utter = new SpeechSynthesisUtterance(clean || text);
       utter.lang = 'es-ES';
-      utter.rate = 1.02;
       const voices = window.speechSynthesis.getVoices();
       const esVoice = voices.find(v => v.lang.startsWith('es'));
       if (esVoice) utter.voice = esVoice;
@@ -279,7 +423,6 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     });
 
-    // VOZ DE ENTRADA (Speech-to-Text con micrófono)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
@@ -287,45 +430,47 @@
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'es-ES';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
       recognition.onstart = () => {
         listening = true;
         els.micBtn.classList.add('recording');
-        els.voiceStatus.textContent = 'Escuchando... habla ahora.';
+        els.voiceStatus.textContent = 'Escuchando...';
       };
       recognition.onend = () => {
         listening = false;
         els.micBtn.classList.remove('recording');
         els.voiceStatus.textContent = 'Listo.';
       };
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        els.userInput.value = transcript;
+      recognition.onresult = (e) => {
+        els.userInput.value = e.results[0][0].transcript;
         sendMessage();
-      };
-      recognition.onerror = (e) => {
-        els.voiceStatus.textContent = 'Error de micrófono: ' + e.error;
       };
     } else {
       els.micBtn.disabled = true;
-      els.voiceStatus.textContent = 'Tu navegador no soporta dictado por voz (usa Chrome o Edge).';
     }
 
     els.micBtn.addEventListener('click', () => {
       if (!recognition) return;
-      if (listening) {
-        recognition.stop();
-      } else {
-        window.speechSynthesis.cancel();
-        recognition.start();
-      }
+      if (listening) recognition.stop();
+      else { window.speechSynthesis.cancel(); recognition.start(); }
     });
 
-    // CONEXIÓN API CON CLAVE AQ...
-    async function sendMessage() {
-      const text = els.userInput.value.trim();
+    function parseSlidesFromReply(text) {
+      const regex = /\[DIAPOSITIVA\]\s*Título:\s*(.+?)\n([\s\S]*?)\[\/DIAPOSITIVA\]/gi;
+      let match;
+      let added = false;
+      while ((match = regex.exec(text)) !== null) {
+        slides.push({
+          title: `Diapositiva ${slides.length + 1} · ${match[1].trim()}`,
+          body: match[2].trim()
+        });
+        slideIndex = slides.length - 1;
+        added = true;
+      }
+      if (added) renderSlide();
+    }
+
+    async function sendMessage(overrideText) {
+      const text = (overrideText || els.userInput.value).trim();
       const apiKey = els.apiKey.value.trim();
       const model = els.modelSelect.value;
 
@@ -335,17 +480,23 @@
         return;
       }
 
-      els.userInput.value = '';
+      if (!overrideText) els.userInput.value = '';
       addMsg('user', text);
       history.push({ role: 'user', parts: [{ text }] });
       els.voiceStatus.textContent = 'Pensando...';
 
       const systemText = [
-        'Eres un profesor paciente, claro y directo en español.',
-        'Explica el temario cargado paso a paso, con ejemplos sencillos y sin soltar todo de golpe.',
-        'Al final de cada explicación, haz una pregunta breve de comprobación para el alumno.',
-        '--- TEMARIO CARGADO ---',
-        els.temario.value || '(Sin temario cargado todavía)',
+        'Eres un profesor cercano, riguroso y didáctico preparando a un opositor en España sobre el temario cargado.',
+        'Explica paso a paso, sin abrumar, conecta con sus notas si hay dudas o apuntes, y haz una pregunta breve de comprobación al final.',
+        'Cuando el alumno pida una diapositiva o cuando sea útil resumir un bloque clave, incluye también un bloque con este formato exacto:',
+        '[DIAPOSITIVA]',
+        'Título: Título corto de la diapositiva',
+        '• Punto clave 1',
+        '• Punto clave 2',
+        '• Ejemplo práctico o clave de examen',
+        '[/DIAPOSITIVA]',
+        '--- TEMARIO ---',
+        els.temario.value,
         '--- NOTAS DEL ALUMNO ---',
         els.notas.value || '(Sin notas todavía)'
       ].join('\n');
@@ -360,26 +511,27 @@
             contents: history
           })
         });
-
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || `Error HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data.error?.message || `Error HTTP ${res.status}`);
 
         const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '(Sin respuesta)';
         history.push({ role: 'model', parts: [{ text: reply }] });
         addMsg('bot', reply);
+        parseSlidesFromReply(reply);
         speak(reply);
         els.voiceStatus.textContent = 'Listo.';
       } catch (err) {
-        addMsg('bot', '⚠️ Error al conectar con la API: ' + err.message);
+        addMsg('bot', '⚠️ Error: ' + err.message);
         els.voiceStatus.textContent = 'Error de conexión.';
       }
     }
 
-    els.sendBtn.addEventListener('click', sendMessage);
+    els.sendBtn.addEventListener('click', () => sendMessage());
     els.userInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') sendMessage();
+    });
+    els.makeSlideBtn.addEventListener('click', () => {
+      sendMessage('Créame una diapositiva clara sobre el punto del temario que estamos viendo o sobre mis últimas notas.');
     });
   </script>
 </body>
